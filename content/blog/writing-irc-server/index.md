@@ -223,6 +223,139 @@ dtrace:::END {
 
 With this instrumentation available it was time to take on the next big challenge.
 
-## Load testing
+## Preparing a load test
 
-Talk about load testing
+Now that we have a functional server, some monitoring code and some benchmarks we can go on to load test what we have written. Now there are a lot of ways to conduct a load test like this but I have found that the fastest on ramp is [locust](https://locust.io/). With locust we can write our test cases in python an run them at scale. The one minor problem is that by default locust has abstractions for HTTP and not TCP. However this is easy to get around by adding a TCP user type from which your tests can derrive from.
+
+Initially to get started I just wanted to make sure I had test code that would work and a server that wouldn't crash so I started at a small scale with silly tests and worked up from there. My first test just had a user set its user name and nickname then continued to change its nickname over time.
+
+```python
+# Imports omitted
+class NickTest(User):
+    wait_time = between(0.5, 2)
+
+    def on_start(self):
+        host_str = self.host or "127.0.0.1:6667"
+        host, port = host_str.rsplit(":", 1)
+        self.client = TcpClient(host, int(port), self.environment.events)
+        # logic to set user and nickname
+
+    @task
+    def set_nick(self):
+        selected_nick = generate_nick()
+        self.send(f"Nick {selected_nick}\r\n".encode())
+```
+
+After ramping that up to 100 concurrent users with basically no latency I moved on to the next test, creating channels. In this case users would repeatedly create channels and set topics on those channels and leave the channels.
+
+```python
+@task
+    def create_channel(self):
+        selected_channel = generate_channel()
+        selected_topic = generate_message(10)
+
+        print(f"Creating channel {selected_channel} with topic {selected_topic}")
+        self.send_and_wait(f"JOIN {selected_channel}\r\nTOPIC {selected_channel} :{selected_topic}\r\n".encode())
+
+        print(f"Leaving channel")
+        self.send(f"PART {selected_channel} :{generate_message(1)}\r\n".encode())
+```
+
+This was the first test where I started to see issues. Due to my desire to have fixed limits on channels this exposed some indexing issues with my channels code. In this code I would shuffle the channels to avoid allocations and frees of a channel pointer. However admittedly I still needed to free channel related strings. This lead to some segfault issues that I ended up having to clear up. After many iterations I ended up with something like this.
+
+```c
+void free_channel(channel_t* channel) {
+    // Free strings on channel
+    
+    channel_t* last_channel = &channels[--next_channel_index];
+    *channel = *last_channel;
+    *last_channel = (channel_t){0};
+}
+```
+
+After I got that test working without issue at around 100 or so users it was time to test sending messages between users. To pull of that test I wrote some locust code that was far from idiomatic. This code managed many users under one "user class". In this case a single test would spawn many TCP sockets, then set the user and nick names on all of those clients and finally connect them all to a single channel. From there the test was just a bunch of PRIVMSG commands.
+
+```python
+# Modified for readability.
+class ChannelActivityTest(User):
+    def on_start(self):
+        self.clients = []
+
+        for _ in range(randint(2, 10)):
+            client = TcpClient(host, int(port), self.environment.events)
+
+    @task
+    def send_message(self):
+        message = generate_message(randint(1, 5))
+
+        self.send(
+            self.clients[randint(0, len(self.clients) - 1)],
+            f"PRIVMSG {self.channel_name} :{message}".encode()
+        )
+```
+
+This exposed my next issue. For commands like LIST and NAMES you can have a large number of bytes required and may need to send multiple TCP packets to get all of the data to the client. I was doing some naive and poorly concieved string management here and that lead to multiple segfaults. This diff probably shows it best.
+
+```diff
+-        message_length += snprintf(
++        int bytes_used = snprintf(
+            res_buffer + message_length, sizeof(res_buffer) - message_length,
+-            ":%s %03d %s %s %d: %s\r\n",
++            ":%s %03d %s %s %d : %s\r\n",
+            server_name, RPL_LIST, user->nick,
+-            channel.name, participant_count, channel.topic
++            channel.name, channel.participant_size, channel.topic
+        );
+
++        // We overflowed the buffer with channel data
++        if (bytes_used >= sizeof(res_buffer) - message_length) {
++            send_response_to_user(user, res_buffer, message_length);
++            message_length = 0;
++            bytes_used = snprintf(
++                res_buffer, sizeof(res_buffer),
++                ":%s %03d %s %s %d : %s\r\n",
++                server_name, RPL_LIST, user->nick,
++                channel.name, channel.participant_size, channel.topic
++            );
++
++            // Just not our day
++            if (bytes_used == -1) {
++                fprintf(stderr, "Failed to write bytes on channel listing");
++                return;
++            }
++        }
++
++        message_length += bytes_used;
+```
+
+Once I finally got that working it was time for the real test. In this case I would go back to a user centric test and each user would choose a random action from the following: JOIN, TOPIC, LIST, PING, PART, and PRIVMSG. To make this match what I was seeing in Libera I made a handful of "hot" channels where users would be more likely to connect to a few channels when they joined. This caused tests to evantually converge such that all users on a long enough time frame would likely be on one of these channels at the same time. 
+
+Doing this exopsed a couple more string memory management problems. However there was one wall that was bothering me. I know an idealized test does not involve running the test and server on the same machine but this was how I was originally testing the problem. This was causing a strange issue I found that once I hit around 600 TCP connections I would hit a mystery wall where sockets would start getting dropped and the server activity around sending TCP messages would get very congested. This congestion would case a send command on a TCP socket to take an upwards of 12 seconds. Now this wasn't setting well with me, even with 1000 concurrent users I shouldn't even be close to socket or file decsriptor exhaustion.
+
+```bash
+ulimit -Sn # ~1050000
+ulimit -Hn # unlimited
+```
+
+After banging my head against a wall for a while on this one I was finally reminded of this important tidbit from the RFC 2812
+
+> If the message contains a valid command, as
+   described in later sections, the client should expect a reply as
+   specified but it is not advised to wait forever for the reply; client
+   to server and server to server communication is essentially
+   asynchronous by nature.
+
+Unfortuantely my test code was violating this assumption on the same machine as my server code and it was backing up message throughput. After a little refactoring and some changes like this one we where up and running with 1000+ users.
+
+```diff
+-        self.send_and_wait(f"JOIN {channel_name}\r\n".encode())
++        self.send(f"JOIN {channel_name}\r\n".encode())
+```
+
+## Results of testing
+
+TODO testing
+
+## Wrap it up already
+
+DO it
