@@ -1,0 +1,367 @@
+<html>
+    <head>
+        <style>
+            body {
+                margin: 0;
+                background-color: black;
+            }
+        </style>
+        <script type="text/javascript">
+            addEventListener('load', () => {
+                let canvas = document.getElementById('canvas');
+                let context = canvas.getContext('2d');
+
+                const canvasWidth = canvas.width = window.innerWidth;
+                const canvasHeight = canvas.height = window.innerHeight;
+
+                const serverWidth = 200;
+                const serverHeight = 50;
+                const clientWidth = 100;
+                const clientHeight = 50;
+
+                const servers = [
+                    {
+                        x: (canvasWidth / 2) - (serverWidth + (serverWidth / 2)),
+                        y: 50,
+                        text: 'us-e1.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) + (serverWidth / 2),
+                        y: 50,
+                        text: 'us-e2.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) - (serverWidth * 2),
+                        y: 150 + serverHeight,
+                        text: 'us-c1.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) - (serverWidth / 2),
+                        y: 150 + serverHeight,
+                        text: 'us-w1.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) + serverWidth,
+                        y: 150 + serverHeight,
+                        text: 'us-w2.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) - (serverWidth + (serverWidth / 2)),
+                        y: 300 + serverHeight,
+                        text: 'eu-w1.irc.ex.com'
+                    },
+                    {
+                        x: (canvasWidth / 2) + (serverWidth / 2),
+                        y: 300 + serverHeight,
+                        text: 'eu-c1.irc.ex.com'
+                    },
+                ];
+
+                const clients = [
+                    {
+                        x: 50,
+                        y: 50,
+                        text: 'Angel'
+                    },
+                    {
+                        x: 50,
+                        y: 100 + clientHeight,
+                        text: 'Wiz'
+                    },
+                    {
+                        x: 50,
+                        y: 150 + (clientHeight * 2),
+                        text: 'syrk'
+                    },
+                    {
+                        x: 50,
+                        y: 200 + (clientHeight * 3),
+                        text: 'val'
+                    },
+                    {
+                        x: canvasWidth - 50 - clientWidth,
+                        y: 50,
+                        text: 'RichiH'
+                    },
+                    {
+                        x: canvasWidth - 50 - clientWidth,
+                        y: 100 + clientHeight,
+                        text: 'Avalon'
+                    },
+                    {
+                        x: canvasWidth - 50 - clientWidth,
+                        y: 150 + (clientHeight * 2),
+                        text: 'larne'
+                    },
+                    {
+                        x: canvasWidth - 50 - clientWidth,
+                        y: 200 + (clientHeight * 3),
+                        text: 'dan-'
+                    }
+                ];
+
+                const connections = [
+                    {
+                        from: {
+                            x: servers[0].x + (serverWidth / 2),
+                            y: servers[0].y + serverHeight
+                        },
+                        to: {
+                            x: servers[3].x + (serverWidth / 2),
+                            y: servers[3].y,
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[1].x + (serverWidth / 2),
+                            y: servers[1].y + serverHeight
+                        },
+                        to: {
+                            x: servers[3].x + (serverWidth / 2),
+                            y: servers[3].y,
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[1].x + (serverWidth / 2),
+                            y: servers[1].y + serverHeight
+                        },
+                        to: {
+                            x: servers[4].x + (serverWidth / 2),
+                            y: servers[4].y,
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[2].x + serverWidth,
+                            y: servers[2].y + (serverHeight / 2)
+                        },
+                        to: {
+                            x: servers[3].x,
+                            y: servers[3].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[2].x + serverWidth,
+                            y: servers[2].y + (serverHeight / 2)
+                        },
+                        to: {
+                            x: servers[3].x,
+                            y: servers[3].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[3].x + (serverWidth / 2),
+                            y: servers[3].y + serverHeight
+                        },
+                        to: {
+                            x: servers[5].x + (serverWidth / 2),
+                            y: servers[5].y,
+                        }
+                    },
+                    {
+                        from: {
+                            x: servers[4].x + (serverWidth / 2),
+                            y: servers[4].y + serverHeight
+                        },
+                        to: {
+                            x: servers[6].x + (serverWidth / 2),
+                            y: servers[6].y,
+                        }
+                    },
+                    {
+                        metadata: 0,
+                        from: {
+                            x: clients[0].x + clientWidth,
+                            y: clients[0].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[0].x,
+                            y: servers[0].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 1,
+                        from: {
+                            x: clients[1].x + clientWidth,
+                            y: clients[1].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[0].x,
+                            y: servers[0].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 2,
+                        from: {
+                            x: clients[2].x + clientWidth,
+                            y: clients[2].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[2].x,
+                            y: servers[2].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 3,
+                        from: {
+                            x: clients[3].x + clientWidth,
+                            y: clients[3].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[5].x,
+                            y: servers[5].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 4,
+                        from: {
+                            x: clients[4].x,
+                            y: clients[4].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[1].x + serverWidth,
+                            y: servers[1].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 5,
+                        from: {
+                            x: clients[5].x,
+                            y: clients[5].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[4].x + serverWidth,
+                            y: servers[4].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 6,
+                        from: {
+                            x: clients[6].x,
+                            y: clients[6].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[4].x + serverWidth,
+                            y: servers[4].y + (serverHeight / 2),
+                        }
+                    },
+                    {
+                        metadata: 7,
+                        from: {
+                            x: clients[7].x,
+                            y: clients[7].y + (clientHeight / 2)
+                        },
+                        to: {
+                            x: servers[6].x + serverWidth,
+                            y: servers[6].y + (serverHeight / 2),
+                        }
+                    }
+                ];
+
+                let signals = [];
+
+                canvas.addEventListener('mousedown', evt => {
+                    const targetClient = clients.findIndex(c => {
+                        return (
+                            evt.offsetX > c.x && evt.offsetX < c.x + clientWidth &&
+                            evt.offsetY > c.y && evt.offsetY < c.y + clientHeight 
+                        );
+                    });
+
+                    if (targetClient === -1) {
+                        return;
+                    }
+
+                    // TODO multiple hops and different event types.
+                    const connection = connections.find(c => c.metadata === targetClient);
+
+                    signals.push({
+                        connection,
+                        percent: 0
+                    });
+                });
+
+                function updateSignal(signal) {
+                    signal.percent += .005;
+                }
+
+                function lerp(a, b, t) {
+                    return a + (b - a) * t;
+                }
+
+                function run() {
+                    requestAnimationFrame(() => {
+                        context.clearRect(0, 0, canvasWidth, canvasHeight);
+                    
+                        for (let connection of connections) {
+                            context.beginPath();
+                            context.lineWidth = 1;
+                            context.strokeStyle = 'yellow';
+                            context.moveTo(connection.from.x, connection.from.y);
+                            context.lineTo(connection.to.x, connection.to.y);
+                            context.stroke();
+                        }
+
+                        for (let signal of signals) {
+                            // TODO dt
+                            updateSignal(signal);
+                            context.beginPath();
+                            context.fillStyle = 'purple';
+                            context.arc(
+                                lerp(signal.connection.from.x, signal.connection.to.x, signal.percent),
+                                lerp(signal.connection.from.y, signal.connection.to.y, signal.percent),
+                                10, 0, 2 * Math.PI);
+                            context.fill();
+                        }
+
+                        for (let server of servers) {
+                            context.beginPath();
+                            context.lineWidth = 3;
+                            context.strokeStyle = 'green';
+                            context.rect(server.x, server.y, serverWidth, serverHeight);
+                            context.stroke();
+
+                            context.font = "16px 'Courier New', Courier, monospace";
+
+                            const textSize = context.measureText(server.text);
+                            context.fillStyle = 'green';
+                            context.fillText(
+                                server.text,
+                                server.x + (serverWidth / 2) - (textSize.width / 2),
+                                server.y + (serverHeight / 2) + ((textSize.actualBoundingBoxAscent + textSize.actualBoundingBoxDescent) / 2)
+                            );
+                        }
+
+                        for (let client of clients) {
+                            context.beginPath();
+                            context.lineWidth = 3;
+                            context.strokeStyle = 'blue';
+                            context.rect(client.x, client.y, clientWidth, clientHeight);
+                            context.stroke();
+
+                            context.font = "16px 'Courier New', Courier, monospace";
+
+                            const textSize = context.measureText(client.text);
+                            context.fillStyle = 'blue';
+                            context.fillText(
+                                client.text,
+                                client.x + (clientWidth / 2) - (textSize.width / 2),
+                                client.y + (clientHeight / 2) + ((textSize.actualBoundingBoxAscent + textSize.actualBoundingBoxDescent) / 2)
+                            );
+                        }
+
+                        signals = signals.filter(s => s.percent < 1);
+                        run();
+                    });
+                }
+                run();
+            });
+        </script>
+    </head>
+    <body>
+        <canvas id="canvas"></canvas>
+    </body>
+</html>
