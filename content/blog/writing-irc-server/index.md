@@ -361,7 +361,7 @@ The memory story is a bit more interesting. Despite our efforts to control memor
 
 Now this can be explained by looking at the channel usage. In the case of the 1,000 user case we ended up using all 8,192 channels but in the 2,000 use case we only used 7,227 channels. Channels have a fixed space in the `channels_t [8192]` but inside the struct we have a couple of `char*` for the channel name and description that would explain the variable size based on used channels. At this point I had to fight the urge to use memory arenas and string interning. Eventually I found a way to let it go and move on.
 
-So we know the utilization but what was application doing with this utilization. This is where we need to break out those dtrace stats. Using that instrumentation we can see that on average the time spent in an individual function was in the range of 1-10 milliseconds. Most notably the LIST command seemed to be the one giving us the most time complexity.
+So we know the utilization but what was application doing with this utilization. This is where we need to break out those dtrace stats. Using that instrumentation we can see on average the time spent in an individual function was in the range of 1-10 milliseconds. Most notably the LIST command seemed to be the one giving us the most time complexity.
 
 ![Average function time](./av-fn-time.png)
 
@@ -369,7 +369,7 @@ If we look at this from a different lens we can see the peak was closer to 35 mi
 
 ![Peak function time](./pk-fn-time.png)
 
-Now if we imagine that 2000 users wanted to take a single action every second that would mean our service could never take more than 500ns to take a single action. On the surface these times might look acceptable but in reality there was a notable bottleneck if you logged in and watched the activity. If we look even closer at our Dtrace information we see that the send function alone can use more than our budget time window.
+Now if we imagine that 2000 users wanted to take a single action every second that would mean our service could never take more than 500 microseconds to take a single action. On the surface these times might look acceptable but in reality there was a notable bottleneck if you logged in and watched the activity. If we look even closer at our Dtrace information we see that the send function alone can use more than our budget time window.
 
 ![Send timings](./send-fn.png)
 
