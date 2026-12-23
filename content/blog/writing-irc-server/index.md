@@ -351,8 +351,37 @@ Now before we dig into the results let's fruits of our labor and sit around on a
 
 ## Results of testing
 
-TODO testing
+For the final testing I ran a scale test of the user centric flow at the scale of 100, 500, 1,000, and 2,000 users. Each of these runs had been over a 15 minute window. First if we look at the CPU usage by scale its a fairly linear progression. As more users are added to the system more CPU is used and eventually we end up using 100% on a single core.
 
-## Wrap it up already
+![CPU Usage Results](./cpu-usage.png)
 
-DO it
+The memory story is a bit more interesting. Despite our efforts to control memory the distribution of use across runs is a bit more variable. In this case we can actually see that the 1,000 user case used more memory than the 2,000 user case.
+
+![Memory Usage Results](./mem-usage.png)
+
+Now this can be explained by looking at the channel usage. In the case of the 1,000 user case we ended up using all 8,192 channels but in the 2,000 use case we only used 7,227 channels. Channels have a fixed space in the `channels_t [8192]` but inside the struct we have a couple of `char*` for the channel name and description that would explain the variable size based on used channels. At this point I had to fight the urge to use memory arenas and string interning. Eventually I found a way to let it go and move on.
+
+So we know the utilization but what was application doing with this utilization. This is where we need to break out those dtrace stats. Using that instrumentation we can see that on average the time spent in an individual function was in the range of 1-10 milliseconds. Most notably the LIST command seemed to be the one giving us the most time complexity.
+
+![Average function time](./av-fn-time.png)
+
+If we look at this from a different lens we can see the peak was closer to 35 milliseconds. Also this shows that the most costly operations had been PRIVMSG and LIST with a strange outlier of TOPIC for the 500 user run.
+
+![Peak function time](./pk-fn-time.png)
+
+Now if we imagine that 2000 users wanted to take a single action every second that would mean our service could never take more than 500ns to take a single action. On the surface these times might look acceptable but in reality there was a notable bottleneck if you logged in and watched the activity. If we look even closer at our Dtrace information we see that the send function alone can use more than our budget time window.
+
+![Send timings](./send-fn.png)
+
+Now in runs I watched but did not capture the network bandwidth. At scale I was hitting around 14mb/s down and 150mb/s up. Now looking at my computers specs this should be well under the theoretical limit but doing this test with my server being on WIFI certainly complicates things.
+
+## I don't get paid enough for this crud
+> Actually I don't get paid anything for this.
+
+While I thoughly enjoyed working on this all good things must come to an end. I could easily spend a few more months on this topic but there are other things that I want to explore and I think we covered a ton of ground here.
+
+Given more time I would dive deeper into the timing of the current work. I would probably put a keen eye on the send timing because the worst offenders on time had done the most number of send operations. I would also probably have attempted to run this with more configurations. Different machines, the use of ethernet, distributing locust across multiple machines, any one of these might have made notable differences.
+
+Looking back on this the largest area that is unexplored is probably the most interesting part. I didn't fully realize this until rereading the RFCs but the main scaling pain and most interesting technical challenge for IRC is not maximizing memory usage or CPU usage. No rather the interesting problem is this is a distributed systems problem when you scale servers. You could make the fastest single server application possible but you are still constrained by the speed of light. What is fast for one user will not be fast for others unless you have multiple servers. Additionally IRC is a decentralized protocol. This adds extra complexity. Because of this all servers need to stay in sync about the state of the world without a central authority like a database to fallback on.
+
+A future analysis of topics of decentralization and distributed compute would be interesting. However, I am a generalist after all and who knows if I will get back to this anytime soon.

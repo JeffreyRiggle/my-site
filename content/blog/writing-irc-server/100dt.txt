@@ -1,0 +1,15 @@
+
+---------RUN OVER---------
+process_user                              102        18609        36917
+process_nick                              102       441216      1485458
+process_topic                            3761       295739      5841292
+process_list                             3837      6313489     17961000
+process_join                             4934       211634      2359333
+process_part                             7364       254713      6281250
+process_ping                            11285       144890      1603208
+process_private_message                 37838       490744      6654125
+process_user_data                       69121       763508     18021458
+process_event                           69323       839715     18099666
+send_response_to_user                  384057        55575      1583041
+Max users: 102, Max channels: 1631
+
