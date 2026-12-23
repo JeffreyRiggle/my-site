@@ -49,8 +49,9 @@ Server rejection
 :irc.example.com 482 Angel #tcp-rocks : You have insufficient channel rights
 ```
 
-TODO animation
+Now putting this all together let's create a visualization for this. As a warning if you are not viewing this on mobile it likely won't render.
 
+<iframe height="600" width="100%" style="border:none" srcdoc="<!-- TODO I want a responsive design that doesn't appear to bad on mobile --><html> <head> <style> :root { --screen-width: 300px; --screen-height: 200px; } body { margin: 0; display: grid; place-items: center; width: var(--screen-width); height: var(--screen-height); } button { display: none; } @media(min-width: 1300px) { :root { --screen-width: 1200px; --screen-height: 600px; } button { display: block; } #invalid-size { display: none; } } button { padding:8px; color:green; background-color:black; margin:auto auto; border:none; } </style> <script> function onClick() { const computedStyles = getComputedStyle(document.documentElement); document.querySelector('button').remove(); const ifr = document.createElement('iframe'); ifr.width = computedStyles.getPropertyValue('--screen-width'); ifr.height = computedStyles.getPropertyValue('--screen-height'); ifr.style.border='none'; ifr.srcdoc = '<html> <head> <style> body { margin: 0; background-color: black; } </style> <script type=\'text/javascript\'> addEventListener(\'load\', () => { let canvas = document.getElementById(\'canvas\'); let context = canvas.getContext(\'2d\'); const canvasWidth = canvas.width = window.innerWidth; const canvasHeight = canvas.height = window.innerHeight; const serverWidth = 200; const serverHeight = 50; const clientWidth = 100; const clientHeight = 50; const clients = [ { x: 50, y: 50, text: \'Angel\' }, { x: 50, y: 100 + clientHeight, text: \'Wiz\' }, { x: 50, y: 150 + (clientHeight * 2), text: \'syrk\' }, { x: 50, y: 200 + (clientHeight * 3), text: \'val\' }, { x: canvasWidth - 50 - clientWidth, y: 50, text: \'RichiH\' }, { x: canvasWidth - 50 - clientWidth, y: 100 + clientHeight, text: \'Avalon\' }, { x: canvasWidth - 50 - clientWidth, y: 150 + (clientHeight * 2), text: \'larne\' }, { x: canvasWidth - 50 - clientWidth, y: 200 + (clientHeight * 3), text: \'dan-\' } ]; const servers = [ { x: (canvasWidth / 2) - (serverWidth + (serverWidth / 2)), y: 50, text: \'us.ex.net\', clients: [0, 1] }, { x: (canvasWidth / 2) + (serverWidth / 2), y: 50, text: \'fi.ex.net\', clients: [4] }, { x: (canvasWidth / 2) - (serverWidth * 2), y: 150 + serverHeight, text: \'fr.ex.net\', clients: [2] }, { x: (canvasWidth / 2) - (serverWidth / 2), y: 150 + serverHeight, text: \'uk.ex.net\', clients: [] }, { x: (canvasWidth / 2) + serverWidth, y: 150 + serverHeight, text: \'de.ex.net\', clients: [5, 6] }, { x: (canvasWidth / 2) - (serverWidth + (serverWidth / 2)), y: 300 + serverHeight, text: \'ja.ex.net\', clients: [3] }, { x: (canvasWidth / 2) + (serverWidth / 2), y: 300 + serverHeight, text: \'cz.ex.net\', clients: [6] }, ]; const connections = [ { from: { source: \'s0\', x: servers[0].x + (serverWidth / 2), y: servers[0].y + serverHeight }, to: { source: \'s3\', x: servers[3].x + (serverWidth / 2), y: servers[3].y, } }, { from: { source: \'s1\', x: servers[1].x + (serverWidth / 2), y: servers[1].y + serverHeight }, to: { source: \'s3\', x: servers[3].x + (serverWidth / 2), y: servers[3].y, } }, { from: { source: \'s1\', x: servers[1].x + (serverWidth / 2), y: servers[1].y + serverHeight }, to: { source: \'s4\', x: servers[4].x + (serverWidth / 2), y: servers[4].y, } }, { from: { source: \'s2\', x: servers[2].x + serverWidth, y: servers[2].y + (serverHeight / 2) }, to: { source: \'s3\', x: servers[3].x, y: servers[3].y + (serverHeight / 2), } }, { from: { source: \'s2\', x: servers[2].x + serverWidth, y: servers[2].y + (serverHeight / 2) }, to: { source: \'s3\', x: servers[3].x, y: servers[3].y + (serverHeight / 2), } }, { from: { source: \'s3\', x: servers[3].x + (serverWidth / 2), y: servers[3].y + serverHeight }, to: { source: \'s5\', x: servers[5].x + (serverWidth / 2), y: servers[5].y, } }, { from: { source: \'s4\', x: servers[4].x + (serverWidth / 2), y: servers[4].y + serverHeight }, to: { source: \'s6\', x: servers[6].x + (serverWidth / 2), y: servers[6].y, } }, { from: { source: \'c0\', x: clients[0].x + clientWidth, y: clients[0].y + (clientHeight / 2) }, to: { source: \'s0\', x: servers[0].x, y: servers[0].y + (serverHeight / 2), } }, { from: { source: \'c1\', x: clients[1].x + clientWidth, y: clients[1].y + (clientHeight / 2) }, to: { source: \'s0\', x: servers[0].x, y: servers[0].y + (serverHeight / 2), } }, { from: { source: \'c2\', x: clients[2].x + clientWidth, y: clients[2].y + (clientHeight / 2) }, to: { source: \'s2\', x: servers[2].x, y: servers[2].y + (serverHeight / 2), } }, { from: { source: \'c3\', x: clients[3].x + clientWidth, y: clients[3].y + (clientHeight / 2) }, to: { source: \'s5\', x: servers[5].x, y: servers[5].y + (serverHeight / 2), } }, { from: { source: \'c4\', x: clients[4].x, y: clients[4].y + (clientHeight / 2) }, to: { source: \'s1\', x: servers[1].x + serverWidth, y: servers[1].y + (serverHeight / 2), } }, { from: { source: \'c5\', x: clients[5].x, y: clients[5].y + (clientHeight / 2) }, to: { source: \'s4\', x: servers[4].x + serverWidth, y: servers[4].y + (serverHeight / 2), } }, { from: { source: \'c6\', x: clients[6].x, y: clients[6].y + (clientHeight / 2) }, to: { source: \'s4\', x: servers[4].x + serverWidth, y: servers[4].y + (serverHeight / 2), } }, { from: { source: \'c7\', x: clients[7].x, y: clients[7].y + (clientHeight / 2) }, to: { source: \'s6\', x: servers[6].x + serverWidth, y: servers[6].y + (serverHeight / 2), } } ]; let signals = []; let messageTargets = new Map(); let targetInd = 0; canvas.addEventListener(\'mousedown\', evt => { const targetClient = clients.findIndex(c => { return ( evt.offsetX > c.x && evt.offsetX < c.x + clientWidth && evt.offsetY > c.y && evt.offsetY < c.y + clientHeight ); }); if (targetClient === -1) { return; } const currentClient = `c${targetClient}`; const connection = connections.find(c => c.from.source === currentClient); const targets = []; messageTargets.set(targetInd, targets); if (Math.random() > .5) { let recipientsCount = Math.ceil(Math.random() * 4); while (recipientsCount > 0) { let recipient = `c${Math.round(Math.random() * (clients.length - 1))}`; if (currentClient === recipient || targets.includes(recipient)) continue; targets.push(recipient); recipientsCount--; } } signals.push({ connection, targetKey: targetInd++, origin: null, percent: 0, pulseAmount: 0, pulseDirection: 1 }); }); function updateSignal(signal, dt) { signal.percent += .75 * dt; signal.pulseAmount += .5 * dt * signal.pulseDirection; if (Math.abs(signal.pulseAmount) >= 1) { signal.pulseDirection *= -1; } } function lerp(a, b, t) { return a + (b - a) * t; } let lastTime = 0; function run() { requestAnimationFrame((timestamp) => { const dt = (timestamp - lastTime) / 1000; lastTime = timestamp; context.clearRect(0, 0, canvasWidth, canvasHeight); const originalBlur = context.shadowBlur; const originalShadowColor = context.shadowColor; context.shadowOffsetX = 0; context.shadowOffsetY = 0; for (let connection of connections) { const hasActiveSignal = signals.some(s => (s.connection.from.source === connection.from.source && s.connection.to.source === connection.to.source) || (s.connection.from.source === connection.to.source && s.connection.to.source === connection.from.source) ); context.beginPath(); context.lineWidth = 1; context.strokeStyle = hasActiveSignal ? \'#A0FFFF\' : \'rgb(4, 217, 255)\'; context.moveTo(connection.from.x, connection.from.y); context.lineTo(connection.to.x, connection.to.y); context.stroke(); } for (let signal of signals) { updateSignal(signal, dt); context.fillStyle = \'#FF1493\'; context.shadowBlur = 35 * signal.pulseAmount; context.shadowColor = \'#F5FF00\'; context.beginPath(); context.arc( lerp(signal.connection.from.x, signal.connection.to.x, signal.percent), lerp(signal.connection.from.y, signal.connection.to.y, signal.percent), 10, 0, 2 * Math.PI); context.fill(); context.shadowBlur = originalBlur; context.shadowColor = originalShadowColor; } for (let server of servers) { context.beginPath(); context.lineWidth = 3; context.strokeStyle = \'rgb(57, 255, 20)\'; context.rect(server.x, server.y, serverWidth, serverHeight); context.stroke(); context.font = \'16px Courier New, Courier, monospace\'; const textSize = context.measureText(server.text); context.fillStyle = \'rgb(57, 255, 20)\'; context.fillText( server.text, server.x + (serverWidth / 2) - (textSize.width / 2), server.y + (serverHeight / 2) + ((textSize.actualBoundingBoxAscent + textSize.actualBoundingBoxDescent) / 2) ); } for (let client of clients) { context.beginPath(); context.lineWidth = 3; context.strokeStyle = \'rgb(176, 38, 255)\'; context.rect(client.x, client.y, clientWidth, clientHeight); context.stroke(); context.font = \'16px Courier New, Courier, monospace\'; const textSize = context.measureText(client.text); context.fillStyle = \'rgb(176, 38, 255)\'; context.fillText( client.text, client.x + (clientWidth / 2) - (textSize.width / 2), client.y + (clientHeight / 2) + ((textSize.actualBoundingBoxAscent + textSize.actualBoundingBoxDescent) / 2) ); } const newSignals = []; for (let signal of signals) { if (signal.percent < 1) continue; if (signal.connection.to.source.startsWith(\'c\')) continue; let targetServerId = +signal.connection.to.source[1]; let targetServer = servers[targetServerId]; let targetClients = messageTargets.get(signal.targetKey); for (let connection of connections) { const isClientLink = connection.from.source.startsWith(\'c\'); if (isClientLink && targetClients.includes(connection.from.source) && connection.to.source === signal.connection.to.source) { targetClients.splice(targetClients.indexOf(connection.from.source), 1); newSignals.push({ connection: { from: connection.to, to: connection.from }, targetKey: signal.targetKey, origin: null, percent: 0, pulseAmount: 0, pulseDirection: 1 }); continue; } if (isClientLink) continue; if (signal.origin !== null && (connection.from.source === `s${signal.origin}` || connection.to.source === `s${signal.origin}`)) continue; if (connection.from.source === `s${targetServerId}`) { newSignals.push({ connection, targetKey: signal.targetKey, origin: targetServerId, percent: 0, pulseAmount: 0, pulseDirection: 1 }); } else if (connection.to.source === `s${targetServerId}`) { newSignals.push({ connection: { from: connection.to, to: connection.from }, targetKey: signal.targetKey, origin: targetServerId, percent: 0, pulseAmount: 0, pulseDirection: 1 }); } } } signals = [...newSignals, ...signals.filter(s => s.percent < 1)]; run(); }); } run(); }); <\/script> </head> <body> <canvas id=\'canvas\'></canvas> </body></html>'; document.body.appendChild(ifr); } </script> </head> <body> <p id='invalid-size'>Interactive content not supported on this resolution</p> <button onclick='onClick()'>Play</button> </body></html>"></iframe>
 
 ## Building the IRC Server
 
@@ -190,7 +191,22 @@ pid$target:yaircs:process_*:entry {
     self->ts[probefunc] = timestamp;
 }
 
+pid$target:yaircs:send_response_to_user:entry {
+    self->ts[probefunc] = timestamp;
+}
+
 pid$target:yaircs:process_*:return
+/self->ts[probefunc]/ {
+    this->elapsed = timestamp - self->ts[probefunc];
+
+    @calls[probefunc] = count();
+    @avg_ns[probefunc] = avg(this->elapsed);
+    @max_ns[probefunc] = max(this->elapsed);
+
+    self->ts[probefunc] = 0;
+}
+
+pid$target:yaircs:send_response_to_user:return
 /self->ts[probefunc]/ {
     this->elapsed = timestamp - self->ts[probefunc];
 
@@ -209,10 +225,6 @@ yaircs*:::user_connected  {
     max_users = arg0 > max_users ? arg0 : max_users;
 }
 
-yaircs*:::process_user_data_entry  {
-    printf("%s(%d, \"%s\")\n", probefunc, arg0, copyinstr(arg1));
-}
-
 dtrace:::END {
     printf("---------RUN OVER---------\n");
     printa("%-32s %@12d %@12d %@12d\n",
@@ -221,6 +233,23 @@ dtrace:::END {
 }
 ```
 
+Running this against a small test would produce something like this.
+
+```txt
+---------RUN OVER---------
+process_user                              100        13592        46959
+process_nick                              100       338532      2515750
+process_list                              207       799687      5488500
+process_topic                             214       765300      5548584
+process_part                              423       714313      8409333
+process_ping                              661       113152       539375
+process_join                              679       139665      1847250
+process_private_message                  2172      1055428      9933916
+process_user_data                        4391       762433      9989417
+process_event                            4491       804873     10071458
+send_response_to_user                   41527        41342      7350917
+Max users: 100, Max channels: 170
+```
 With this instrumentation available it was time to take on the next big challenge.
 
 ## Preparing a load test
@@ -351,6 +380,10 @@ Unfortuantely my test code was violating this assumption on the same machine as 
 -        self.send_and_wait(f"JOIN {channel_name}\r\n".encode())
 +        self.send(f"JOIN {channel_name}\r\n".encode())
 ```
+
+Now before we dig into the results let's fruits of our labor and sit around on an active channel with a whole lot of nonesense going on.
+
+![Load test channel in action](./fire-panda.gif)
 
 ## Results of testing
 
