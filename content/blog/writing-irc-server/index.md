@@ -92,7 +92,7 @@ void send_response_to_user(user_t* user, char* res_buffer, int message_length);
 #endif
 ```
 
-![Platform Abstraction](./irc-arch.png)
+![Platform Abstraction](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/irc-arch.png)
 
 A fair amount of work was using fixed-size user and channel buffers to set constraints and enforce limits. For example, these are the types I used.
 
@@ -353,25 +353,25 @@ Now, before we dig into the results, let's enjoy the fruits of our labor and sit
 
 For the final test, I ran a scale test of the user-centric flow at 100, 500, 1,000, and 2,000 users. Each run lasted 15 minutes. First, looking at CPU usage by scale shows a fairly linear progression. More users created more CPU usage. Eventually, a single core was fully utilized.
 
-![CPU Usage Results](./cpu-usage.png)
+![CPU Usage Results](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/cpu-usage.png)
 
 The memory story is a bit more interesting. Memory usage across runs is more variable. The 1,000-user case used more memory than the 2,000-user case.
 
-![Memory Usage Results](./mem-usage.png)
+![Memory Usage Results](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/mem-usage.png)
 
 This may be explained by channel usage. In the 1,000-user case, we used all 8,192 channels, but in the 2,000-user case we only used 7,227 channels. Channels have a fixed space in the `channels_t [8192]` but inside the struct we have a couple of `char*` for the channel name and description that could explain the variable size based on used channels. At this point I had to fight the urge to use memory arenas and string interning. Eventually I found a way to let it go and move on.
 
 So we know the utilization, but what was the application doing with this utilization? This is where we need to break out those DTrace stats. Using that instrumentation, we can see that, on average, time spent in an individual function was in the range of 1-10 milliseconds. Most notably, the LIST command took the most time.
 
-![Average function time](./av-fn-time.png)
+![Average function time](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/av-fn-time.png)
 
 Looking at this through a different lens, we can see the peak was closer to 35 milliseconds. The most costly operations were PRIVMSG and LIST.
 
-![Peak function time](./pk-fn-time.png)
+![Peak function time](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/pk-fn-time.png)
 
 If we imagine 2000 users did a single action every second, our service could never take more than 500 microseconds per action. On the surface, these times might look acceptable, but in reality there was a notable bottleneck when you logged in and watched the activity. If we look even closer at our DTrace results, we see that the send function alone could use up our budgeted time.
 
-![Send timings](./send-fn.png)
+![Send timings](https://raw.githubusercontent.com/JeffreyRiggle/my-site/blog/irc-server/content/blog/writing-irc-server/send-fn.png)
 
 Now, in runs I watched without capturing the network bandwidth. At scale, I was hitting around 14mb/s down and 150mb/s up. Now, looking at my computer's specs, this should be well under the theoretical limit, but testing with my server over WI-FI certainly complicates things.
 
