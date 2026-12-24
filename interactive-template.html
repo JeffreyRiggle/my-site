@@ -28,7 +28,7 @@
                     display: block;
                 }
 
-                #invalid-size {
+                #static-img {
                     display: none;
                 }
             }
@@ -55,7 +55,7 @@
         </script>
     </head>
     <body>
-        <p id='invalid-size'>Interactive content not supported on this resolution</p>
+        <img id='static-img' width="100%" height="100%" src="{{STATIC_IMAGE}}">
         <button onclick='onClick()'>Play</button>
     </body>
 </html>
