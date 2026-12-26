@@ -49,19 +49,31 @@ async function createGitPages(actions) {
   const result = await githubGraphql(`query {
       viewer {
         name
-        repositories(last: 100) {
+        repositories(last: 100, privacy: PUBLIC) {
           nodes {
             name
             id
             descriptionHTML
             url
-            first: object(expression: "master:README.md") {
+            masterFirst: object(expression: "master:README.md") {
               id
               ... on Blob {
                 text
               }
             }
-            second: object(expression: "master:doc/doc.json") {
+            mainFirst: object(expression: "main:README.md") {
+              id
+              ... on Blob {
+                text
+              }
+            }
+            masterSecond: object(expression: "master:doc/doc.json") {
+              id
+              ... on Blob {
+                text
+              }
+            }
+            mainSecond: object(expression: "main:doc/doc.json") {
               id
               ... on Blob {
                 text
@@ -81,8 +93,9 @@ async function createGitPages(actions) {
   for (const node of nodes) {
     console.log(`Processing ${node.name}`);
     let content = '';
-    if (node.first && node.first.text) {
-      content = getMarkedContent(processMarkdownImages(node.first.text, `${node.url}/raw/master`));
+    const firstText = node.masterFirst?.text ?? node.mainFirst?.text;
+    if (firstText) {
+      content = getMarkedContent(processMarkdownImages(firstText, `${node.url}/raw/master`));
     }
 
     if (!content) {
@@ -92,9 +105,10 @@ async function createGitPages(actions) {
 
     let pages = {};
 
-    if (node.second && node.second.text) {
-      console.log(`found doc file ${node.name} with ${node.second.text}`);
-      let nodeData = JSON.parse(node.second.text);
+    const secondText = node.masterSecond?.text ?? node.mainSecond?.text;
+    if (secondText) {
+      console.log(`found doc file ${node.name} with ${secondText}`);
+      let nodeData = JSON.parse(secondText);
       await processDocumentation(pages, node.name, nodeData);
       pages['Github'] = content;
       generateDocumentationPages(pages, createPage, projectPageTemplate, node, nodeData);

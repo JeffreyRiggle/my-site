@@ -12,7 +12,13 @@ function getContent(page, repo) {
             name
             repository(name: "${repo}") {
               url
-              first: object(expression: "master:doc/${page}") {
+              masterFirst: object(expression: "master:doc/${page}") {
+                id
+                ... on Blob {
+                    text
+                }
+              }
+              mainFirst: object(expression: "master:doc/${page}") {
                 id
                 ... on Blob {
                     text
@@ -83,7 +89,7 @@ async function processDocumentation(pages, repo, data) {
 
     for (const page of allPages) {
         const result = await getContent(page.file, repo);
-        const content = getMarkedContent(processMarkdownImages(result.viewer.repository.first.text, `${result.viewer.repository.url}/raw/master/doc`));    
+        const content = getMarkedContent(processMarkdownImages(result.viewer.repository.masterFirst.text ?? result.viewer.repository.mainFirst.text, `${result.viewer.repository.url}/raw/master/doc`));    
         
         if (page.parent && pages[page.parent]) {
             pages[page.parent].children.push({
