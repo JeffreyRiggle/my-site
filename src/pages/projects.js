@@ -24,7 +24,7 @@ const ProjectsPage = () => {
     `);
 
     let projects = result.githubData.data.viewer.repositories.nodes.filter(node => {
-      return node.first && node.first.text;
+      return node?.description;
     });
 
     return (

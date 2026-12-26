@@ -131,7 +131,7 @@ module.exports = {
           query {
             viewer {
               name
-              repositories(last: 100) {
+              repositories(last: 100, privacy: PUBLIC) {
                 nodes {
                   name
                   description
